@@ -45,9 +45,9 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa as rsa_mod
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
-# ─────────────────────────────────────────────────────────────
-#  WAC REST API Client (from working wac_api_client2.py)
-# ─────────────────────────────────────────────────────────────
+# ────────────────────────────────────────────
+#    WAC REST API Client
+# ────────────────────────────────────────────
 
 class WACClient:
     """Client for Microsoft Windows Admin Center REST endpoints."""

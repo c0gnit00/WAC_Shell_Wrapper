@@ -24,13 +24,13 @@ It authenticates via RSA-OAEP encrypted form authentication, maintains state, an
 Launch an interactive prompt connected to a specific node:
 
 ```bash
-python3 wac_shell_wrapper.py -t <target_host> -P <port> -n <node_name> -u <username> -p <password>
+python3 wac_shell_wrapper.py -t <target_url> -n <node_name> -u <username> -p <password>
 ```
 
 **Example:**
 
 ```bash
-python3 wac_shell_wrapper.py -t DC.mylab.local -P 6600 -n DC -u anderson.w -p 'Password123!'
+python3 wac_shell_wrapper.py -t https://dc.danglingtree.htb:6600 -n DC -u anderson.w -p 'Password123!'
 ```
 
 ---
@@ -40,15 +40,15 @@ python3 wac_shell_wrapper.py -t DC.mylab.local -P 6600 -n DC -u anderson.w -p 'P
 Execute a single command on the target node and exit:
 
 ```bash
-python3 wac_shell_wrapper.py -t <target_host> -P <port> -n <node_name> -u <username> -p <password> -c "<command>"
+python3 wac_shell_wrapper.py -t <target_url> -n <node_name> -u <username> -p <password> -c "<command>"
 ```
 
 **Examples:**
 
 ```bash
-python3 wac_shell_wrapper.py -t DC.mylab.local -P 6600 -n DC -u anderson.w -p 'Password123!' -c "whoami"
-python3 wac_shell_wrapper.py -t DC.mylab.local -P 6600 -n DC -u anderson.w -p 'Password123!' -c "ipconfig /all"
-python3 wac_shell_wrapper.py -t DC.mylab.local -P 6600 -n DC -u anderson.w -p 'Password123!' -c "net user"
+python3 wac_shell_wrapper.py -t https://dc.danglingtree.htb:6600 -n DC -u anderson.w -p 'Password123!' -c "whoami"
+python3 wac_shell_wrapper.py -t http://dc.danglingtree.htb:6600 -n DC -u anderson.w -p 'Password123!' -c "ipconfig /all"
+python3 wac_shell_wrapper.py -t https://dc.danglingtree.htb:6600 -n DC -u anderson.w -p 'Password123!' -c "net user"
 ```
 
 ---
@@ -57,8 +57,7 @@ python3 wac_shell_wrapper.py -t DC.mylab.local -P 6600 -n DC -u anderson.w -p 'P
 
 | Parameter | Short | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `--target` | `-t` | **Yes** | — | Target WAC Hostname or IP address |
-| `--port` | `-P` | No | `6600` | WAC REST API port |
+| `--target` | `-t` | **Yes** | — | Target WAC URL (e.g. `http://dc.danglingtree.htb:6600`) |
 | `--node` | `-n` | **Yes** | — | Target node/computer name (e.g. `DC`) |
 | `--username` | `-u` | **Yes** | — | Authentication username |
 | `--password` | `-p` | **Yes** | — | Authentication password |

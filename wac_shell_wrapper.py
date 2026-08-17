@@ -13,10 +13,10 @@ Based on the working wac_api_client2.py patterns:
 
 Usage:
   Single command:
-    python3 wac.py -t DC.danglingtree.htb -P 6600 -n DC -u user -p pass -c "whoami"
+    python3 wac.py -t http://dc.danglingtree.htb:6600 -n DC -u user -p pass -c "whoami"
 
   Interactive shell:
-    python3 wac.py -t DC.danglingtree.htb -P 6600 -n DC -u user -p pass
+    python3 wac.py -t http://dc.danglingtree.htb:6600 -n DC -u user -p pass
 """
 
 import json
@@ -27,6 +27,7 @@ import os
 import shlex
 import time
 import argparse
+import urllib.parse
 import urllib3
 import requests
 import ntpath
@@ -52,11 +53,15 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 class WACClient:
     """Client for Microsoft Windows Admin Center REST endpoints."""
 
-    def __init__(self, target_host: str, port: int = 6600, use_ssl: bool = True, verify_ssl: bool = False):
-        self.target_host = target_host
-        self.port = port
-        self.protocol = "https" if use_ssl else "http"
-        self.base_url = f"{self.protocol}://{target_host}:{port}"
+    def __init__(self, target_url: str, verify_ssl: bool = False):
+        target_url = target_url.rstrip("/")
+        parsed = urllib.parse.urlparse(target_url)
+        if not parsed.scheme or not parsed.hostname:
+            raise ValueError(f"Invalid WAC URL: {target_url}")
+        self.protocol = parsed.scheme.lower()
+        self.port = parsed.port or (443 if self.protocol == "https" else 80)
+        self.target_host = parsed.hostname
+        self.base_url = f"{self.protocol}://{self.target_host}:{self.port}"
         self.verify_ssl = verify_ssl
         self.session = requests.Session()
         self.session.verify = verify_ssl
@@ -262,9 +267,10 @@ def parse_wac_output(response_json: dict) -> Tuple[str, str]:
 class WACShell:
     """Interactive command shell over WAC REST API. Re-authenticates per command."""
 
-    def __init__(self, target_host: str, port: int, username: str, password: str, node_name: str):
-        self.target_host = target_host
-        self.port = port
+    def __init__(self, target_url: str, username: str, password: str, node_name: str):
+        self.target_url = target_url
+        self.target_host = urllib.parse.urlparse(target_url).hostname
+        self.port = urllib.parse.urlparse(target_url).port
         self.username = username
         self.password = password
         self.node_name = node_name
@@ -304,7 +310,7 @@ class WACShell:
         The command is Base64-encoded inside the PowerShell script so quotes,
         pipes, ampersands, etc. are never mangled by shell escaping.
         """
-        client = WACClient(target_host=self.target_host, port=self.port)
+        client = WACClient(target_url=self.target_url)
 
         if not client.login_rsa(self.username, self.password):
             return "", "Authentication failed"
@@ -323,7 +329,7 @@ class WACShell:
 
     def _exec_ps(self, ps_script: str) -> Tuple[str, str]:
         """Execute raw PowerScript directly (no cmd.exe wrapper)."""
-        client = WACClient(target_host=self.target_host, port=self.port)
+        client = WACClient(target_url=self.target_url)
 
         if not client.login_rsa(self.username, self.password):
             return "", "Authentication failed"
@@ -522,7 +528,7 @@ class WACShell:
 
     def run(self):
         """Main REPL loop."""
-        target_str = f"https://{self.target_host}:{self.port}"
+        target_str = self.target_url.rstrip("/")
         banner = f"""
         ======================================================================
                               WAC Interactive Shell 
@@ -637,15 +643,14 @@ def main():
         epilog="""
 Examples:
   Interactive shell:
-    python3 wac.py -t DC.danglingtree.htb -P 6600 -n DC -u user -p pass
+    python3 wac.py -t http://dc.danglingtree.htb:6600 -n DC -u user -p pass
 
   Single command:
-    python3 wac.py -t DC.danglingtree.htb -P 6600 -n DC -u user -p pass -c "whoami"
-    python3 wac.py -t DC.danglingtree.htb -P 6600 -n DC -u user -p pass -c "ipconfig /all"
+    python3 wac.py -t http://dc.danglingtree.htb:6600 -n DC -u user -p pass -c "whoami"
+    python3 wac.py -t https://dc.danglingtree.htb:6600 -n DC -u user -p pass -c "ipconfig /all"
         """
     )
-    parser.add_argument("-t", "--target", required=True, help="Target WAC Hostname / IP")
-    parser.add_argument("-P", "--port", type=int, default=6600, help="WAC Port (default: 6600)")
+    parser.add_argument("-t", "--target", required=True, help="Target WAC URL (e.g. http://dc.danglingtree.htb:6600)")
     parser.add_argument("-n", "--node", required=True, help="Target Node name (e.g. DC)")
     parser.add_argument("-u", "--username", required=True, help="Domain username")
     parser.add_argument("-p", "--password", required=True, help="Domain password")
@@ -656,7 +661,7 @@ Examples:
 
     # ── Single command mode ──
     if args.cmd:
-        client = WACClient(target_host=args.target, port=args.port)
+        client = WACClient(target_url=args.target)
 
         print(f"[*] Authenticating to {client.base_url} as {args.username}...")
         if not client.login_rsa(args.username, args.password):
@@ -688,8 +693,7 @@ Examples:
 
     # ── Interactive shell mode ──
     shell = WACShell(
-        target_host=args.target,
-        port=args.port,
+        target_url=args.target,
         username=args.username,
         password=args.password,
         node_name=args.node
